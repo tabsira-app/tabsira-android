@@ -1713,7 +1713,8 @@ window.I18N = (function () {
   function tajHTML(key, plain, numText) {
     var T = window.TAJWEED;
     var tail = '<span class="an-src">' + (numText || '') + '</span>';
-    if (!S.tajweed || !T || !T.v || !T.v[key]) return esc(plain) + ' ' + tail;
+    /* المصحف يعرض نص QPC حفص (رسم المدينة) حرفيًا — لا تُستبدل حروفه بنسخة أخرى */
+    if (true) return esc(plain) + ' ' + tail;
     var s = T.v[key], out = '', buf = '', i = 0, num = '';
     function flush() { if (buf) { out += esc(buf); buf = ''; } }
     while (i < s.length) {
@@ -1737,7 +1738,7 @@ window.I18N = (function () {
         var ch = chapterOf(v.k);
         var isFirstPageOfSura = ch && ch.pages[0] === p;
         if (isFirstPageOfSura) out += '<div class="ms-sura-band">سورة ' + esc(ch.name) + '</div>';
-        if (s !== 1 && isFirstPageOfSura) out += '<div class="ms-basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>';
+        if (s !== 1 && isFirstPageOfSura) out += '<div class="ms-basmala">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>';
         lastSura = s;
       }
       var num = +v.k.split(':')[1];
@@ -1801,8 +1802,7 @@ window.I18N = (function () {
             '<button class="segbtn' + (S.turn !== 'swipe' ? ' on' : '') + '" data-turn="slide">أفقي</button>' +
             '<button class="segbtn' + (S.turn === 'swipe' ? ' on' : '') + '" data-turn="swipe">سحب</button>' +
           '</span></div>' +
-        '<div class="srow"><span class="nm">تلوين التجويد<small>أحمر: مد لازم · ذهبي: مد جائز · أخضر: غنة وإدغام · أزرق: قلقلة وإخفاء</small></span>' +
-          '<button class="sw' + (S.tajweed ? ' on' : '') + '" id="swTaj"><i></i></button></div>' +
+        
         '<div class="volrow"><span class="nm" style="flex:none">حجم الخط</span>' +
           '<input type="range" id="msFont" min="16" max="32" value="' + S.font + '"></div>' +
         '<div class="ms-scenes"><div class="ms-scenes-lbl">المنظر ورا الورق</div>' +
