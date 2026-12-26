@@ -1942,13 +1942,19 @@ window.I18N = (function () {
       }, { passive: true });
       stage.addEventListener('touchmove', function (e) {
         var t = e.touches[0];
-        if (Math.abs(t.clientX - tx) > 40 && Math.abs(t.clientX - tx) > Math.abs(t.clientY - ty)) moved = true;
+        var ax = Math.abs(t.clientX - tx), ay = Math.abs(t.clientY - ty);
+        if ((ax > 40 && ax > ay) || (ay > 40 && ay >= ax)) moved = true;
       }, { passive: true });
       stage.addEventListener('touchend', function (e) {
         if (!moved) return;
-        var t = e.changedTouches[0], dx = t.clientX - tx;
-        if (Math.abs(dx) < 60) return;
-        var dir = dx < 0 ? 1 : -1; /* سحب لليسار = الصفحة التالية */
+        var t = e.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty;
+        var dir;
+        if (Math.abs(dy) > 60 && Math.abs(dy) >= Math.abs(dx)) {
+          dir = dy < 0 ? 1 : -1; /* سحب لأعلى = الصفحة التالية، لأسفل = السابقة */
+        } else {
+          if (Math.abs(dx) < 60) return;
+          dir = dx < 0 ? 1 : -1; /* سحب لليسار = الصفحة التالية */
+        }
         var book = document.getElementById('msBook');
         if (book) { book.classList.remove('ms-flip'); void book.offsetWidth; book.classList.add('ms-flip'); }
         setTimeout(function () { go(S.page + dir); }, S.turn === 'slide' ? 120 : 0);
@@ -2723,10 +2729,13 @@ window.I18N = (function () {
 
   function paintProgress() {
     if (!audio || !audio.duration) return;
+    var n = Math.max(1, count(ST.s));
+    var frac = Math.max(0, Math.min(1, audio.currentTime / audio.duration));
+    var pct = ((ST.a - 1) + frac) / n * 100;
     var bar = document.getElementById('lsBar');
-    if (bar) bar.style.width = (audio.currentTime / audio.duration * 100).toFixed(1) + '%';
+    if (bar) bar.style.width = pct.toFixed(1) + '%';
     var t = document.getElementById('lsTime');
-    if (t) t.textContent = fmt(audio.currentTime) + ' / ' + fmt(audio.duration);
+    if (t) t.textContent = 'الآية ' + arNum(ST.a) + ' من ' + arNum(n);
   }
   function fmt(sec) {
     sec = Math.max(0, Math.floor(sec || 0));
