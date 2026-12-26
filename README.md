@@ -13,7 +13,7 @@
 | `BootReceiver.java` | إعادة الجدولة بعد إعادة تشغيل الجهاز |
 | `SpeechBridge.java` | تعرّف صوت أصلي للتسميع، متسجّل في الويب باسم `NativeSpeech` |
 
-بيانات النسخة الحالية: `versionName 1.4` و`versionCode 5`، `minSdk 21` (أندرويد 5.0)، `targetSdk 34`، `compileSdk 34`.
+بيانات النسخة الحالية: `versionName 2.0.6` و`versionCode 17`، `minSdk 21` (أندرويد 5.0)، `targetSdk 34`، `compileSdk 34`.
 
 ## المطلوب للبناء
 
