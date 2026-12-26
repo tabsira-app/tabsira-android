@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.tabsira.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.tabsira.app'
+        minSdk 21
+        targetSdk 34
+        versionCode 5
+        versionName '1.4'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            // حتى تقدر تثبّت نسخة release بدون keystore خاص:
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    // لا تضغط ملفات الويب (مهم: index.html كبير)
+    androidResources {
+        noCompress += ['mp3', 'woff2', 'mp4']
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'androidx.webkit:webkit:1.10.0'
+}
