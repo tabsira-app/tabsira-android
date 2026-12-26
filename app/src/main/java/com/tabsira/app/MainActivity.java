@@ -1,8 +1,10 @@
 package com.tabsira.app;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.AssetFileDescriptor;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.KeyEvent;
@@ -61,6 +63,17 @@ public class MainActivity extends AppCompatActivity {
                     if (r != null) return r;
                 }
                 return loader.shouldInterceptRequest(req.getUrl());
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, @NonNull WebResourceRequest req) {
+                String u = req.getUrl().toString();
+                // أي لينك خارجي (يوتيوب وغيره) يفتح في المتصفح/التطبيق المناسب
+                if (u.startsWith("https://appassets.androidplatform.net")) return false;
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u)));
+                } catch (Exception e) { }
+                return true;
             }
         });
 
