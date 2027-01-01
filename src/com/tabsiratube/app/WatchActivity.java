@@ -107,9 +107,8 @@ public class WatchActivity extends Activity {
             playFail.addView(Ui.text(this, "الفيديو مش متاح للتشغيل دلوقتي", 12.5f, 0xFFFFB4AB, true));
             LinearLayout failRow = Ui.horizontal(this);
             failRow.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 2));
-            String[] failLabels = {"شغّله على يوتيوب", "جرّب تاني"};
+            String[] failLabels = {"جرّب تاني"};
             Runnable[] failActions = {
-                    new Runnable() { public void run() { openYouTube(vid); } },
                     new Runnable() { public void run() { recreate(); } }
             };
             for (int fi = 0; fi < failLabels.length; fi++) {
@@ -259,15 +258,6 @@ public class WatchActivity extends Activity {
             actions.addView(dlChip);
         }
         actions.addView(Ui.spacer(this, 8));
-        actions.addView(chip(R.drawable.ic_share, "فتح المصدر", new Runnable() {
-            public void run() {
-                if (vid == null || vid.startsWith("up:")) return;
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=" + vid)));
-                } catch (Exception ignored) { }
-            }
-        }));
-        actions.addView(Ui.spacer(this, 8));
         actions.addView(chip(R.drawable.ic_flag, "بلّغ", new Runnable() {
             public void run() { askReport(vid); }
         }));
@@ -275,21 +265,10 @@ public class WatchActivity extends Activity {
         actions.addView(chip(R.drawable.ic_more, "المزيد", new Runnable() {
             public void run() { moreMenu(vid); }
         }));
-        // Two fixed rows so no chip is ever cut off at the screen edge.
-        LinearLayout actionWrap = Ui.vertical(this);
-        java.util.List<View> kids = new java.util.ArrayList<View>();
-        for (int i = 0; i < actions.getChildCount(); i++) kids.add(actions.getChildAt(i));
-        actions.removeAllViews();
-        int half = (kids.size() + 1) / 2;
-        LinearLayout rowA = Ui.horizontal(this);
-        LinearLayout rowB = Ui.horizontal(this);
-        for (int i = 0; i < kids.size(); i++) {
-            if (i < half) rowA.addView(kids.get(i));
-            else rowB.addView(kids.get(i));
-        }
-        actionWrap.addView(rowA);
-        actionWrap.addView(rowB);
-        pad.addView(actionWrap);
+        android.widget.HorizontalScrollView actionScroll = new android.widget.HorizontalScrollView(this);
+        actionScroll.setHorizontalScrollBarEnabled(false);
+        actionScroll.addView(actions);
+        pad.addView(actionScroll);
 
         if (v.desc != null && v.desc.length() > 0) {
             LinearLayout desc = Ui.vertical(this);
@@ -726,40 +705,26 @@ public class WatchActivity extends Activity {
      */
     private void startPlayerChain(final PlayerBox pb, final LinearLayout root, final ScrollView sv,
                                   final LinearLayout body, final String vid, final int savedSec, final boolean autoplay) {
-        final android.widget.ImageView poster = new android.widget.ImageView(this);
-        poster.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-        poster.setBackgroundColor(0xFF000000);
-        Net.Images.load(Feed.thumb(vid), poster);
-        pb.addView(poster, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        watchPoster = poster;
-
-        // Everything comes from our own server: one progressive MP4 per video id, served by the worker
-        // with range support. The app never talks to YouTube for video bytes.
-        Threads.io().execute(new Runnable() {
-            public void run() {
-                // Device first: resolve the stream on the tablet itself (its connection is not blocked),
-                // then fall back to our own hosted copy, then to the worker.
-                YT.Res lib = YT.resolve(vid);
-                if (!lib.ok()) {
-                    Prefs.setLastPlayError("مكتبة · " + vid + " · " + lib.reason);
-                    final boolean avail = Stream.hosted(vid);
-                    if (avail) lib = Stream.hostedRes(vid);
-                    else if (Stream.on()) { YT.Res sr = Stream.asRes(vid); if (sr != null && sr.ok()) lib = sr; }
-                }
-                final boolean avail = lib.ok();
-                final YT.Res ready = lib;
-                runOnUiThread(new Runnable() {
-                    public void run() {
-                        if (avail) {
-                            startNative(pb, root, sv, body, vid, savedSec, autoplay, ready);
-                            return;
-                        }
-                        if (playReason != null) playReason.setText(Prefs.lastPlayError());
-                        if (playFail != null) playFail.setVisibility(View.VISIBLE);
-                    }
-                });
-            }
+        // Official YouTube embed only: no stream extraction, no third-party server.
+        final WebView wv = new WebView(this);
+        WebSettings ws = wv.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setDomStorageEnabled(true);
+        ws.setMediaPlaybackRequiresUserGesture(false);
+        wv.setWebViewClient(new android.webkit.WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView x, String u) { return true; }
         });
+        wv.setWebChromeClient(new WebChromeClient());
+        wv.setBackgroundColor(0xFF000000);
+        String origin = "https://" + getPackageName();
+        String html = "<html><body style='margin:0;background:#000'><iframe width='100%' height='100%' frameborder='0' "
+                + "allow='autoplay; encrypted-media' src='https://www.youtube.com/embed/" + vid
+                + "?playsinline=1&rel=0&fs=0&autoplay=" + (autoplay ? 1 : 0) + "&start=" + Math.max(0, savedSec)
+                + "'></iframe></body></html>";
+        wv.loadDataWithBaseURL(origin, html, "text/html", "utf-8", null);
+        pb.addView(wv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        playerWv = wv;
+        player = wv;
     }
 
     /**
@@ -1294,7 +1259,7 @@ public class WatchActivity extends Activity {
     /** The three-dot menu YouTube puts at the end of the action row. */
     private void moreMenu(final String vid) {
         final String[] items = {"تكرار الفيديو", "قفل الشاشة", "تدوير الشاشة", "صورة داخل صورة",
-                "نسخ الرابط", "حفظ في قائمة", "فتح المصدر", "إبلاغ"};
+                "نسخ الرابط", "حفظ في قائمة", "إبلاغ"};
         new android.app.AlertDialog.Builder(this)
             .setItems(items, new android.content.DialogInterface.OnClickListener() {
                 public void onClick(android.content.DialogInterface d, int which) {
@@ -1332,8 +1297,6 @@ public class WatchActivity extends Activity {
                         android.widget.Toast.makeText(WatchActivity.this, "اتنسخ الرابط", android.widget.Toast.LENGTH_SHORT).show();
                     } else if (which == 5) {
                         saveMenu(vid);
-                    } else if (which == 6) {
-                        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=" + vid))); } catch (Exception ignored) { }
                     } else {
                         askReport(vid);
                     }

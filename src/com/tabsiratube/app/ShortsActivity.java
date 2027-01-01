@@ -206,7 +206,7 @@ public class ShortsActivity extends Activity {
         Model.Video v = current();
         Db.get().markWatched(v.id);
         if (nativePlay != null) { nativePlay.release(); nativePlay = null; }
-        if (web != null) { try { web.loadUrl("about:blank"); } catch (Exception ignored) { } }
+        if (web != null) { try { stage.removeView(web); web.destroy(); } catch (Exception ignored) { } }
         stage.removeAllViews();
         // بوستر الشورت تحت المشغّل: لو الفيديو لسه بيحمّل أو المشغّل ماردّش، الشاشة مش بتفضل سودة.
         // على التابلت الشورت بيتعرض في عمود 9:16 في النص زي يوتيوب، مش مفرود على الشاشة كلها.
@@ -221,92 +221,33 @@ public class ShortsActivity extends Activity {
         poster.setBackgroundColor(0xFF000000);
         Net.Images.load(Feed.thumbShorts(v.id), poster);
         stage.addView(poster, plp);
-        // Native first for shorts too: resolve the vertical video's own stream and play it in our
-        // player. The embedded player below stays as a silent fallback.
-        final String svid = v.id;
-        final int spw = panelW, sph = panelH;
-        shortsPlaying = false;
-        Threads.io().execute(new Runnable() {
-            public void run() {
-                YT.Res r = YT.resolve(svid);
-                if (!r.ok()) {
-                    Prefs.setLastPlayError("شورت مكتبة · " + svid + " · " + r.reason);
-                    if (Stream.hosted(svid)) r = Stream.hostedRes(svid);
-                }
-                final YT.Res rr = r;
-                runOnUiThread(new Runnable() {
-                    public void run() {
-                        if (!rr.ok() || !svid.equals(current().id)) {
-                            if (!rr.ok()) Prefs.setLastPlayError("شورت · " + svid + " · " + rr.reason);
-                            return;
-                        }
-                        final NPlay np = new NPlay(ShortsActivity.this, new NPlay.Cb() {
-                            public void onPlaying() { shortsPlaying = true; }
-                            public void onTick(double pos, double dur, int state) {
-                                if (dur > 0) Db.get().setPos(svid, (int) pos, (int) dur);
-                            }
-                            public void onEnded() { next(); }
-                            public void onError(String reason) {
-                                Prefs.setLastPlayError("شورت مشغّل · " + svid + " · " + reason);
-                            }
-                        });
-                        nativePlay = np;
-                        final NPlay npf = np;
-                        final Runnable guard = new Runnable() {
-                            public void run() {
-                                if (shortsPlaying) return;
-                                try { stage.removeView(npf.view()); npf.release(); } catch (Exception ignored) { }
-                                if (nativePlay == npf) nativePlay = null;
-                                stage.addView(poster, plp);
-                                TextView go = Ui.text(ShortsActivity.this, "شغّله على يوتيوب", 13, 0xFF0A1622, true);
-                                go.setGravity(Gravity.CENTER);
-                                go.setPadding(Ui.dp(ShortsActivity.this, 18), Ui.dp(ShortsActivity.this, 10),
-                                        Ui.dp(ShortsActivity.this, 18), Ui.dp(ShortsActivity.this, 10));
-                                go.setBackground(Ui.round(Ui.GOLD, 22, ShortsActivity.this));
-                                go.setOnClickListener(new View.OnClickListener() {
-                                    public void onClick(View x) {
-                                        try {
-                                            startActivity(new Intent(Intent.ACTION_VIEW,
-                                                    android.net.Uri.parse("vnd.youtube:" + svid)));
-                                        } catch (Exception e2) {
-                                            startActivity(new Intent(Intent.ACTION_VIEW,
-                                                    android.net.Uri.parse("https://www.youtube.com/watch?v=" + svid)));
-                                        }
-                                    }
-                                });
-                                FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(
-                                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                                glp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-                                glp.bottomMargin = Ui.dp(ShortsActivity.this, 120);
-                                stage.addView(go, glp);
-                            }
-                        };
-                        FrameLayout.LayoutParams nlp = new FrameLayout.LayoutParams(spw, sph);
-                        nlp.gravity = Gravity.CENTER;
-                        stage.addView(np.view(), nlp);
-                        stage.removeView(poster);
-                        np.start(ShortsActivity.this, rr, 0L, true);
-                        stage.postDelayed(guard, 8000);
-                        if (web != null) web.setVisibility(View.GONE);
-                    }
-                });
+        // Official YouTube embed. Touches still reach the player; swipes change the short.
+        web = new WebView(this);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
+        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        web.setWebViewClient(new android.webkit.WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView x, String u) { return true; }
+        });
+        web.setWebChromeClient(new android.webkit.WebChromeClient());
+        web.setBackgroundColor(0xFF000000);
+        String html = "<html><body style='margin:0;background:#000'><iframe width='100%' height='100%' frameborder='0' "
+                + "allow='autoplay; encrypted-media' src='https://www.youtube.com/embed/" + v.id
+                + "?playsinline=1&rel=0&fs=0&autoplay=1'></iframe></body></html>";
+        web.loadDataWithBaseURL("https://" + getPackageName(), html, "text/html", "utf-8", null);
+        web.setOnTouchListener(new View.OnTouchListener() {
+            public boolean onTouch(View x, MotionEvent e) {
+                if (gestures != null) gestures.onTouchEvent(e);
+                return false;
             }
         });
-        // No WebView here any more: the short plays from our own server or not at all.
-        View touch = new View(this);
-        touch.setOnTouchListener(new View.OnTouchListener() {
-            public boolean onTouch(View v, MotionEvent e) {
-                if (gestures == null) return false;
-                gestures.onTouchEvent(e);
-                return true;
-            }
-        });
-        stage.addView(touch, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        stage.removeView(poster);
+        stage.addView(web, plp);
         refreshRail();
     }
 
     @Override protected void onDestroy() {
-        if (nativePlay != null) { nativePlay.release(); nativePlay = null; }
+        if (web != null) { web.destroy(); web = null; }
         super.onDestroy();
     }
 

@@ -2,7 +2,7 @@
 set -e
 : "${KS_PASS:?KS_PASS is not set - export KS_PASS=<keystore password> before building (see keystore-details.txt in the Drive backup folder)}"
 P=/workspace/noortube
-VER=1.9.7   # bump this + AndroidManifest versionCode/versionName together
+VER=1.9.9   # bump this + AndroidManifest versionCode/versionName together
 BT=/tmp/sdk/bt/android-14
 LIB=$P/libs
 JAVAC=/tmp/jdk17/bin/javac

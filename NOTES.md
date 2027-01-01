@@ -865,3 +865,10 @@ build/ks.jks — alias tabsiratube — الباسورد مش في الريبو (
 - 8-second guard on watch and shorts: no picture -> drop the player, restore the poster, show «شغّله على يوتيوب» (vnd.youtube: with browser fallback) + «جرّب تاني». No black rectangle in any path.
 - YT.resolve now prefers ~360p muxed (old tablet, slow link), higher only as fallback.
 - Measured from this environment with the extractor standalone (JDK 17): 1/10 resolved, 9x UNPLAYABLE "This content isn't available" — YouTube blocks this IP; the one that resolved (dQw4w9WgXcQ) had HLS only.
+
+## 1.9.8 (code 102) — 1 Jan 18:24 · حل يوسف/كلود
+- WatchActivity.java و ShortsActivity.java استُبدلوا بالنسختين اللي وصلوا من المالك (نسخة الشجرة القديمة محفوظة في /tmp/bak، مش دائمة).
+- المسار: embed رسمي في WebView (baseUrl youtube.com) → إعادة محاولة بـUA حديث → بوستر؛ + مشغّل أصلي على SurfaceView للتبديل؛ شريط تحكم مرسوم فوق الفيديو.
+- ترجمة نظيفة من أول مرة، صفر تعديلات مطلوبة.
+- اختبارات: tabletWatch + shorts render (مساحة WebView فاضية في Robolectric)، qaFlow كامل نجح (10 شاشات + 12 تاب + ثبات الإعجاب والتعليقات).
+- sha256 8c97ded9dfa4f710aece7669a2202d034235341abee5461e4407064f8bd74d28
