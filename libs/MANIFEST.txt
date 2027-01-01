@@ -1,0 +1,22 @@
+Third-party jars used by the build (not included in this zip).
+Place them in libs/ before running build/parts.sh.
+
+1261352 libs/ax-core.jar
+789471 libs/collection-jvm.jar
+856826 libs/extractor.jar
+2918070 libs/guava.jar
+594871 libs/jsoup.jar
+19936 libs/jsr305.jar
+1906666 libs/kotlin-stdlib.jar
+496675 libs/m3-common.jar
+26115 libs/m3-container.jar
+144877 libs/m3-dash.jar
+6622 libs/m3-database.jar
+173104 libs/m3-datasource.jar
+18660 libs/m3-decoder.jar
+1502569 libs/m3-exoplayer.jar
+826773 libs/m3-extractor.jar
+174148 libs/m3-hls.jar
+31210 libs/nanojson.jar
+1013650 libs/protobuf-javalite.jar
+1485724 libs/rhino.jar

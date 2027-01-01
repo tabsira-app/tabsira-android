@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="bg">#0A1622</color>
+  <color name="surface">#10222F</color>
+  <color name="surface2">#16293A</color>
+  <color name="teal">#17B3AB</color>
+  <color name="teal_dark">#0E7C7B</color>
+  <color name="gold">#D9B15C</color>
+  <color name="text">#EAF1F6</color>
+  <color name="text2">#9AAAB8</color>
+  <color name="line">#1E3547</color>
+</resources>

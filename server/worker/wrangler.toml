@@ -1,0 +1,7 @@
+name = "tabsiratube-stream"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Free plan: Workers free tier, no paid features.
+workers_dev = true

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.tabsiratube.app" android:versionCode="101" android:versionName="1.9.7">
+  <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.GET_ACCOUNTS"/>
+  <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
+  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <application android:label="@string/app_name" android:icon="@drawable/ic_launcher"
+      android:theme="@style/AppTheme" android:allowBackup="true" android:hardwareAccelerated="true"
+      android:supportsRtl="true" android:name="com.tabsiratube.app.App">
+    <activity android:name=".WelcomeActivity" android:exported="true"
+        android:configChanges="orientation|screenSize|keyboardHidden">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+    <activity android:name=".MainActivity" android:exported="true"
+        android:configChanges="orientation|screenSize|keyboardHidden">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="com.tabsiratube.app"/>
+        <data android:scheme="com.googleusercontent.apps.981017990473-48j9kt04btffsu9jjp7cvhdkceoqr7va"/>
+        <data android:scheme="com.googleusercontent.apps.390211256664-11u0pnugncd93gjkoc1ulsomuc9ds4bp"/>
+      </intent-filter>
+    </activity>
+    <activity android:name=".HistoryActivity" android:configChanges="orientation|screenSize|keyboardHidden"/>
+    <activity android:name=".NotificationsActivity" android:configChanges="orientation|screenSize|keyboardHidden"/>
+    <activity android:name=".PlaylistActivity" android:configChanges="orientation|screenSize|keyboardHidden"/>
+    <activity android:name=".ShortsActivity" android:configChanges="orientation|screenSize|keyboardHidden"/>
+    <activity android:name=".WatchActivity" android:configChanges="orientation|screenSize|keyboardHidden" android:supportsPictureInPicture="true" android:resizeableActivity="true"/>
+    <activity android:name=".ChannelActivity" android:configChanges="orientation|screenSize|keyboardHidden"/>
+    <activity android:name=".SurahIndexActivity" android:configChanges="orientation|screenSize|keyboardHidden"/>
+    <activity android:name=".MushafActivity" android:configChanges="orientation|screenSize|keyboardHidden"/>
+    <activity android:name=".SettingsActivity" android:configChanges="orientation|screenSize|keyboardHidden"/>
+    <activity android:name=".PresetPickerActivity" android:configChanges="orientation|screenSize|keyboardHidden"/>
+    <activity android:name=".StudioActivity" android:configChanges="orientation|screenSize|keyboardHidden"/>
+    <activity android:name=".PublishActivity" android:configChanges="orientation|screenSize|keyboardHidden"/>
+    <activity android:name=".SignInActivity" android:configChanges="orientation|screenSize|keyboardHidden"/>
+  </application>
+</manifest>
