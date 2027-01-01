@@ -35,6 +35,8 @@ public class ShortsActivity extends Activity {
     private int shownIndex = -1;
     private TextView counter, likeLbl, disLbl, subLbl, titleLbl, chanLbl;
     private GestureDetector gestures;
+    /** True while a page transition is running, so a second fling cannot cut it in half. */
+    private boolean paging;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -155,11 +157,20 @@ public class ShortsActivity extends Activity {
         show(index);
 
         gestures = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onScroll(MotionEvent e1, MotionEvent e2, float dx, float dy) {
+                // The page follows the finger, the way YouTube's shorts pager does.
+                if (e1 == null || paging) return false;
+                float h = stage.getHeight() > 0 ? stage.getHeight() : Ui.dp(ShortsActivity.this, 600);
+                float d = Math.max(-h * 0.45f, Math.min(h * 0.45f, -dy));
+                stage.setTranslationY(d);
+                stage.setAlpha(1f - Math.min(0.35f, Math.abs(d) / h));
+                return true;
+            }
             @Override public boolean onFling(MotionEvent e1, MotionEvent e2, float vx, float vy) {
-                if (e1 == null || e2 == null) return false;
+                if (e1 == null || e2 == null || paging) return false;
                 float dy = e2.getY() - e1.getY();
-                if (Math.abs(dy) < 60) return false;
-                if (dy < 0) next(); else prev();
+                if (Math.abs(dy) < 60 && Math.abs(vy) < 400) return false;
+                if (dy < 0 || vy < -400) pagerTo(index + 1, -1); else pagerTo(index - 1, 1);
                 return true;
             }
             @Override public boolean onSingleTapUp(MotionEvent e) {
@@ -251,8 +262,34 @@ public class ShortsActivity extends Activity {
         super.onDestroy();
     }
 
-    private void next() { if (index + 1 < list.size()) show(index + 1); }
-    private void prev() { if (index > 0) show(index - 1); }
+    private void next() { pagerTo(index + 1, -1); }
+    private void prev() { pagerTo(index - 1, 1); }
+
+    /**
+     * Vertical paging between shorts: the current page slides out, the next one slides in from the
+     * other side. One page exists at a time, so the old player is released before the new one starts.
+     */
+    private void pagerTo(final int target, final int dir) {
+        if (paging) return;
+        final float h = stage.getHeight() > 0 ? stage.getHeight() : Ui.dp(this, 600);
+        if (target < 0 || target >= list.size()) {
+            stage.animate().translationY(0f).alpha(1f).setDuration(140).start();
+            return;
+        }
+        paging = true;
+        stage.animate().translationY(dir * h).alpha(0.2f).setDuration(150)
+                .withEndAction(new Runnable() {
+                    public void run() {
+                        show(target);
+                        stage.setTranslationY(-dir * h * 0.9f);
+                        stage.setAlpha(0.3f);
+                        stage.animate().translationY(0f).alpha(1f).setDuration(190)
+                                .withEndAction(new Runnable() {
+                                    public void run() { paging = false; }
+                                }).start();
+                    }
+                }).start();
+    }
 
     private void openComments() {
         Intent i = new Intent(this, WatchActivity.class);

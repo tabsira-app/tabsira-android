@@ -60,7 +60,9 @@ public class MainActivity extends Activity {
             public void run() { startActivity(new Intent(MainActivity.this, SettingsActivity.class)); }
         }));
         bar.addView(Ui.spacer(this, 10));
-        TextView name = Ui.text(this, "تبصرة تيوب", 19, Ui.TEXT, true);
+        // Brand: a red wordmark with the play triangle, like YouTube's own header.
+        TextView name = Ui.text(this, "\u25B6  تبصرة تيوب", 19, 0xFFDC2828, true);
+        name.setLetterSpacing(0f);
         bar.addView(name);
 
         bar.addView(Ui.spacer(this, 1), new LinearLayout.LayoutParams(0, 1, 1f));
@@ -73,13 +75,6 @@ public class MainActivity extends Activity {
             public void run() { showSearch(); }
         }));
         bar.addView(Ui.spacer(this, 14));
-        bar.addView(tap(Ui.icon(this, R.drawable.ic_settings, Ui.TEXT, 24), new Runnable() {
-            public void run() { startActivity(new Intent(MainActivity.this, SettingsActivity.class)); }
-        }));
-        bar.addView(Ui.spacer(this, 14));
-        bar.addView(tap(Ui.icon(this, R.drawable.ic_book, Ui.TEXT, 24), new Runnable() {
-            public void run() { startActivity(new Intent(MainActivity.this, MushafActivity.class)); }
-        }));
         return bar;
     }
 
@@ -159,17 +154,35 @@ public class MainActivity extends Activity {
     private void onTab(int idx) {
         if (idx == 1) { startActivity(new Intent(this, ShortsActivity.class)); return; }
         if (idx == 2) {
-            // زر النشر: لو مش مسجّل دخول، التسجيل الأول وبعدها على طول شاشة الرفع — من غير خطوة زيادة.
+            // "إنشاء" asks which kind first, like YouTube's create sheet.
             if (!Prefs.signedIn()) {
                 Intent si = new Intent(this, SignInActivity.class);
                 si.putExtra(SignInActivity.EXTRA_THEN_PUBLISH, true);
                 startActivity(si);
                 return;
             }
-            openPublish();
+            final String[] kinds = {"رفع فيديو", "إنشاء Shorts"};
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("إنشاء")
+                    .setItems(kinds, new android.content.DialogInterface.OnClickListener() {
+                        public void onClick(android.content.DialogInterface d, int which) {
+                            if (which == 0) openPublish();
+                            else openPublishShort();
+                        }
+                    })
+                    .show();
             return;
         }
         show(idx);
+    }
+
+    /** Opens the upload screen with the short form already selected. */
+    private void openPublishShort() {
+        Intent i = new Intent(MainActivity.this, PublishActivity.class);
+        i.putExtra(PublishActivity.EXTRA_MODE,
+                Db.get().myChannel() == null ? PublishActivity.MODE_CHANNEL : PublishActivity.MODE_UPLOAD);
+        i.putExtra(PublishActivity.EXTRA_SHORT, true);
+        startActivity(i);
     }
 
     /** ينشر: إنشاء قناة أول مرة، وبعدها رفع فيديو. */
@@ -591,6 +604,21 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** One tappable row on the You page: icon plus label, YouTube's list style. */
+    private View youEntry(String label, int icon, final Runnable action) {
+        LinearLayout row = Ui.horizontal(this);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
+        row.setBackground(Ui.round(Ui.SURFACE, 12, this));
+        row.addView(Ui.icon(this, icon, Ui.TEXT, 20));
+        row.addView(Ui.spacer(this, 8));
+        row.addView(Ui.text(this, label, 13, Ui.TEXT, true));
+        row.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { action.run(); }
+        });
+        return row;
+    }
+
     private View library() {
         LinearLayout root = Ui.vertical(this);
 
@@ -619,10 +647,24 @@ public class MainActivity extends Activity {
             }
         });
         head.addView(viewCh);
+        head.addView(Ui.spacer(this, 6));
+        head.addView(tap(Ui.icon(this, R.drawable.ic_settings, Ui.TEXT2, 24), new Runnable() {
+            public void run() { startActivity(new Intent(MainActivity.this, SettingsActivity.class)); }
+        }));
         root.addView(head);
 
         final LinearLayout body = Ui.vertical(this);
         body.addView(accountRow());
+        LinearLayout quick = Ui.horizontal(this);
+        quick.setPadding(Ui.dp(this, 12), Ui.dp(this, 4), Ui.dp(this, 12), Ui.dp(this, 6));
+        quick.addView(youEntry("الإعدادات", R.drawable.ic_settings, new Runnable() {
+            public void run() { startActivity(new Intent(MainActivity.this, SettingsActivity.class)); }
+        }), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        quick.addView(Ui.spacer(this, 8));
+        quick.addView(youEntry("المصحف", R.drawable.ic_book, new Runnable() {
+            public void run() { startActivity(new Intent(MainActivity.this, MushafActivity.class)); }
+        }), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        body.addView(quick);
         if (Prefs.signedIn()) {
             if (Db.get().myChannel() == null) body.addView(publishRow("أنشئ قناتك", "اسم وصورة، وتبدأ تنشر", PublishActivity.MODE_CHANNEL));
             else body.addView(publishRow("رفع فيديو", "من الجهاز، وبعد مراجعة ينشر", PublishActivity.MODE_UPLOAD));

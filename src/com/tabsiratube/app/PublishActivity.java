@@ -24,6 +24,8 @@ import android.widget.Toast;
 public class PublishActivity extends Activity {
     public static final String EXTRA_MODE = "mode";
     public static final int MODE_CHANNEL = 0, MODE_UPLOAD = 1, MODE_REVIEW = 2;
+    /** Open the upload form with the Shorts type already picked. */
+    public static final String EXTRA_SHORT = "short";
 
     private int mode = MODE_CHANNEL;
     private LinearLayout body;
@@ -261,6 +263,13 @@ public class PublishActivity extends Activity {
         shorts.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { isShort = true; shorts.setBackground(Ui.round(Ui.TEXT, 22, PublishActivity.this)); shorts.setTextColor(Ui.BG); normal.setBackground(Ui.stroke(Ui.SURFACE2, Ui.LINE, 22, PublishActivity.this)); normal.setTextColor(Ui.TEXT); }
         });
+        if (getIntent() != null && getIntent().getBooleanExtra(EXTRA_SHORT, false)) {
+            isShort = true;
+            shorts.setBackground(Ui.round(Ui.TEXT, 22, PublishActivity.this));
+            shorts.setTextColor(Ui.BG);
+            normal.setBackground(Ui.stroke(Ui.SURFACE2, Ui.LINE, 22, PublishActivity.this));
+            normal.setTextColor(Ui.TEXT);
+        }
 
         body.addView(label("شروط النشر"));
         TextView rules = Ui.text(this,
